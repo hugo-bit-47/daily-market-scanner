@@ -1,3 +1,5 @@
+import os
+import requests
 import yfinance as yf
 import pandas as pd
 
@@ -28,4 +30,10 @@ for ticker in tickers:
         "Signal": signal
     })
 
-print(pd.DataFrame(status_rows).to_string(index=False))
+table = pd.DataFrame(status_rows).to_string(index=False)
+print(table)
+
+webhook_url = os.environ.get("DISCORD_WEBHOOK_URL")
+if webhook_url:
+    payload = {"content": f"**Daily Market Scan**\n```\n{table}\n```"}
+    requests.post(webhook_url, json=payload)
