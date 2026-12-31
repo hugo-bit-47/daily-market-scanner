@@ -1,25 +1,31 @@
-name: Daily Market Scanner
+import yfinance as yf
+import pandas as pd
 
-on:
-  schedule:
-    # Runs Monday-Friday at 22:00 UTC (2:00 PM PST / 5:00 PM EST, right after market close)
-    - cron: '0 22 * * 1-5'
-  workflow_dispatch: # Lets you trigger it manually anytime
+tickers = ["SPY", "QQQ", "NVDA", "BTC-USD", "GLD"]
+status_rows = []
 
-jobs:
-  run-scanner:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+for ticker in tickers:
+    df = yf.download(ticker, period="1y", auto_adjust=True, progress=False)
+    df.columns = df.columns.get_level_values(0)
+    
+    close = df["Close"]
+    price = close.iloc[-1]
+    sma20 = close.rolling(20).mean().iloc[-1]
+    sma50 = close.rolling(50).mean().iloc[-1]
+    sma200 = close.rolling(200).mean().iloc[-1]
+    
+    if price > sma200 and sma20 > sma50:
+        signal = "UPTREND"
+    elif price > sma200:
+        signal = "WEAKENING"
+    else:
+        signal = "DOWNTREND"
+        
+    status_rows.append({
+        "Ticker": ticker,
+        "Price": round(price, 2),
+        "vs 200 SMA [%]": round(((price - sma200) / sma200) * 100, 2),
+        "Signal": signal
+    })
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install dependencies
-        run: pip install yfinance pandas
-
-      - name: Run scanner
-        run: python scanner.py
+print(pd.DataFrame(status_rows).to_string(index=False))
