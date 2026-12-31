@@ -2,9 +2,8 @@ name: Daily Market Scanner
 
 on:
   schedule:
-    # Runs Monday-Friday at 22:00 UTC (2:00 PM PST / 5:00 PM EST, right after market close)
     - cron: '0 22 * * 1-5'
-  workflow_dispatch: # Lets you trigger it manually anytime
+  workflow_dispatch:
 
 jobs:
   run-scanner:
@@ -19,7 +18,9 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install yfinance pandas
+        run: pip install yfinance pandas requests
 
       - name: Run scanner
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: python scanner.py
